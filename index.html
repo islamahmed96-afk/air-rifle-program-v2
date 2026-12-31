@@ -2970,10 +2970,11 @@ async function prepareAuth(){
       openAuth();
       setAuthMode('signin');
     }
-  } catch {
+  } catch (error) {
     accountUser = null;
     openAuth();
     setAuthMode('signin');
+    $('#authError').textContent = 'تعذر الاتصال بخادم الحسابات. شغّل المشروع باستخدام npm start ولا تفتح index.html أو serve.ps1 مباشرة. ' + error.message;
   }
 }
 
