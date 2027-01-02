@@ -44,6 +44,29 @@ h1,h2,h3{margin:0}
 button{font-family:inherit;cursor:pointer}
 input,select,textarea{font-family:inherit}
 
+.auth-overlay{
+  position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center;
+  padding:18px; background:rgba(11,47,107,.72); backdrop-filter:blur(8px);
+}
+.auth-overlay.hidden{display:none}
+.auth-card{
+  width:min(520px,100%); max-height:92vh; overflow:auto; background:var(--card);
+  border-radius:18px; box-shadow:0 24px 70px rgba(0,0,0,.28); padding:22px;
+}
+.auth-tabs{display:flex; gap:6px; margin-bottom:16px}
+.auth-tabs button{flex:1}
+.auth-form{display:grid; gap:10px}
+.auth-form label{font-size:12px;font-weight:800;color:var(--muted)}
+.auth-form input,.auth-form select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.auth-error{min-height:18px;color:var(--bad);font-size:13px;font-weight:700}
+.auth-success{min-height:18px;color:var(--ok);font-size:13px;font-weight:700}
+.account-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.account-badge{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;background:#eef5ff;border:1px solid var(--line);font-size:12px;font-weight:800}
+.data-table-wrap{overflow-x:auto}
+.data-table-wrap table{width:100%;border-collapse:collapse}
+.data-table-wrap th,.data-table-wrap td{border-bottom:1px solid var(--line);padding:9px;text-align:right;vertical-align:top}
+.data-table-wrap th{background:#f4f7ff}
+
 /* ===== header ===== */
 header{
   background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 70%,var(--issf-blue) 100%);
@@ -258,6 +281,52 @@ footer{color:var(--muted); font-size:12px; text-align:center; padding:0 20px 30p
 </head>
 <body>
 
+<div id="authOverlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <h2 id="authTitle" style="margin-bottom:4px">تسجيل الدخول</h2>
+    <p class="small" id="authSubtitle">الدخول بالبريد الإلكتروني وكلمة المرور</p>
+    <div class="auth-tabs" id="authTabs">
+      <button type="button" class="btn ghost" data-auth-tab="signin">تسجيل الدخول</button>
+      <button type="button" class="btn ghost" data-auth-tab="signup">إنشاء حساب</button>
+    </div>
+    <form id="authForm" class="auth-form">
+      <div id="setupFields" style="display:none">
+        <label for="authName">الاسم</label>
+        <input id="authName" autocomplete="name" maxlength="120">
+        <label for="authPhone">الهاتف (اختياري)</label>
+        <input id="authPhone" autocomplete="tel" maxlength="50">
+        <label for="authClub">النادي/الجهة (اختياري)</label>
+        <input id="authClub" maxlength="120">
+      </div>
+      <div id="signupFields" style="display:none">
+        <label for="authNameSignup">الاسم الكامل</label>
+        <input id="authNameSignup" autocomplete="name" maxlength="120">
+        <label for="authRole">صفة الحساب</label>
+        <select id="authRole">
+          <option value="trainee">متدرب</option>
+          <option value="parent">ولي أمر</option>
+          <option value="coach">مدرب</option>
+        </select>
+        <label for="authGuardian">اسم ولي الأمر (إن وجد)</label>
+        <input id="authGuardian" maxlength="120">
+        <label for="authStudentName">اسم المتدرب المطلوب ربطه</label>
+        <input id="authStudentName" maxlength="120">
+        <label for="authPhoneSignup">الهاتف (اختياري)</label>
+        <input id="authPhoneSignup" autocomplete="tel" maxlength="50">
+        <label for="authClubSignup">النادي/الجهة (اختياري)</label>
+        <input id="authClubSignup" maxlength="120">
+      </div>
+      <label for="authEmail">البريد الإلكتروني</label>
+      <input id="authEmail" type="email" autocomplete="username" maxlength="254" required>
+      <label for="authPassword">كلمة المرور</label>
+      <input id="authPassword" type="password" autocomplete="current-password" minlength="8" required>
+      <div id="authError" class="auth-error"></div>
+      <div id="authSuccess" class="auth-success"></div>
+      <button type="submit" class="btn" id="authSubmit">تسجيل الدخول</button>
+    </form>
+  </div>
+</div>
+
 <header>
   <div class="kicker">Air Rifle 10 m · ISSF 60-shot decimal · 654.0 max</div>
   <h1>برنامج البندقية الهوائية — 12 أسبوعًا</h1>
@@ -283,6 +352,7 @@ footer{color:var(--muted); font-size:12px; text-align:center; padding:0 20px 30p
   <button data-view="mental">المكمل الذهني</button>
   <button data-view="students">الطلاب والصلاحيات</button>
   <button data-view="report">بطاقة الأداء</button>
+  <button data-view="account">الحساب والبيانات</button>
   <button id="langToggle" aria-label="Toggle language" style="margin-left:16px;padding:8px 14px;font-size:13px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--muted);white-space:nowrap" onclick="toggleLanguage()">EN</button>
 </nav>
 
@@ -344,6 +414,18 @@ footer{color:var(--muted); font-size:12px; text-align:center; padding:0 20px 30p
       <button class="welcome-link" data-goto="mental"><span class="t">المكمل الذهني</span><span class="d">روتين ما قبل الطلقة، التصوّر، إدارة الضغط، والمتابعة الأسبوعية.</span></button>
     </div>
   </div>
+</section>
+
+<!-- ============ ACCOUNT ============ -->
+<section id="view-account" class="view">
+  <div class="account-toolbar">
+    <div class="section-title" style="margin:0"><h2>الحساب والبيانات</h2><span class="hint" id="accountRoleHint"></span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="account-badge" id="accountBadge">—</span>
+      <button type="button" class="btn ghost" id="signoutBtn">تسجيل الخروج</button>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px" id="accountContent"></div>
 </section>
 
 <!-- ============ DASHBOARD ============ -->
@@ -738,11 +820,11 @@ function levelCodeLabel(code){
 }
 function levelLabel(avg){
   if (avg==null) return '—';
-  if (avg < 4) return 'مبتدئ Beginner';
-  if (avg < 6) return 'أساسي Basic';
-  if (avg < 8) return 'متوسط Intermediate';
-  if (avg < 9) return 'متقدم Advanced';
-  return 'نخبة Elite';
+  if (avg < 4) return document.documentElement.lang === 'en' ? 'Beginner' : 'مبتدئ Beginner';
+  if (avg < 6) return document.documentElement.lang === 'en' ? 'Basic' : 'أساسي Basic';
+  if (avg < 8) return document.documentElement.lang === 'en' ? 'Intermediate' : 'متوسط Intermediate';
+  if (avg < 9) return document.documentElement.lang === 'en' ? 'Advanced' : 'متقدم Advanced';
+  return 'Elite';
 }
 
 /* ============================================================
@@ -1049,13 +1131,414 @@ const enText = new Map(Object.entries({
   'المرحلة: ':'Phase: ','الأساسيات':'Fundamentals','الجلسات: ':'Sessions: ','0 / 36 مسجلة':'0 / 36 recorded','النتيجة الأخيرة (60 طلقة): ':'Last score (60 shots): ','الحضور: ':'Attendance: ','الطالب النشط: ':'Active student: ','منفذ الجلسة: ':'Session coach: ',
   '🏠 الرئيسية':'🏠 Home','الداشبورد':'Dashboard','جدول الـ12 أسبوعًا':'12-Week Schedule','تفاصيل جلسة':'Session Details','بنك التمارين':'Exercise Bank','تسجيل جلسة':'Log Session','التقييم الفني':'Technical Assessment','المكمل الذهني':'Mental Training','الطلاب والصلاحيات':'Students & Access','بطاقة الأداء':'Performance Report',
   'أهلاً بك في برنامج البندقية الهوائية 10 م':'Welcome to the 10 m Air Rifle Program','مرحبا بكم في رحلة اتقان الرماية الدولية':'Welcome to your journey toward international shooting mastery','هذا البرنامج مصمم ليأخذك خطوة بخطوة خلال 12 أسبوعًا من التدريب المنظم لبندقية ISSF الهوائية 10 م: 36 جلسة، 90 دقيقة في الجلسة، خطة واضحة، وتمارين عملية مبنية على تقييم فني من 22 معيارًا. ابدأ من هنا، وتابع تقدمك أسبوعًا بعد أسبوع حتى المنافسة.':'This program guides you through 12 weeks of structured ISSF 10 m air rifle training: 36 sessions, 90 minutes each, a clear plan, and practical exercises based on a 22-criterion technical assessment. Start here and track your progress week by week through competition.',
-  'افتح الداشبورد':'Open Dashboard','شاهد الجدول الأسبوعي':'View Weekly Schedule','ابدأ بالتقييم الفني':'Start Technical Assessment'
+  'افتح الداشبورد':'Open Dashboard','شاهد الجدول الأسبوعي':'View Weekly Schedule','ابدأ بالتقييم الفني':'Start Technical Assessment',
+  'مدة البرنامج':'Program Duration','الجلسات':'Sessions','بنك التمارين':'Exercise Bank','التقييم الفني':'Technical Assessment',
+  '12 أسبوعًا':'12 Weeks','36 جلسة':'36 Sessions','140 تمرينًا':'140 Exercises','22 معيارًا':'22 Criteria',
+  'تقني · ذهني · بدني':'Technical · Mental · Physical','مقاس على مقياس من 10 مقابل الهدف':'Rated on a 10-point scale against the target',
+  'كيف تستخدم البرنامج؟':'How to use the program?','عن المنافسة':'About competition','استكشف أقسام التطبيق':'Explore the app',
+  'اختر القسم لبدء العمل مباشرة':'Choose a section to start working','المستوى الحالي، تقدم البرنامج، الحضور، الحمل، وأولويات التطوير.':'Current level, program progress, attendance, load, and development priorities.',
+  'الأسابيع والجلسات المخططة، وتاريخ بداية البرنامج والمستوى المستهدف.':'Planned weeks and sessions, start date, and target level.',
+  '140 تمرينًا مقسمة حسب المجال والمعيار وبيئة التنفيذ والمستوى.':'140 exercises grouped by domain, criterion, environment, and level.',
+  'الحضور والجاهزية وRPE وسلاسل الطلقات بعد كل تدريب.':'Attendance, readiness, RPE, and shot series after each training session.',
+  '22 معيارًا من الأولي إلى الحالي، مع الفجوة ونسبة تحقيق الهدف.':'22 criteria from initial to current, with gaps and target attainment.',
+  'روتين ما قبل الطلقة، التصوّر، إدارة الضغط، والمتابعة الأسبوعية.':'Pre-shot routine, visualization, pressure management, and weekly tracking.',
+  'المستوى الفني الحالي (من 10)':'Current Technical Level (out of 10)','تقدم البرنامج':'Program Progress',
+  'أدخل التقييم الأولي من صفحة «التقييم الفني» لبدء القياس':'Enter the initial assessment from the “Technical Assessment” page to start tracking',
+  'تقني':'Technical','ذهني':'Mental','بدني':'Physical','ابدأ بتسجيل أول جلسة لتظهر الإحصائيات هنا':'Log the first session to show statistics here',
+  'الحضور الفعلي':'Attendance','من المسجل':'From records','طلقات حية منفذة':'Live shots completed','من المخطط الكلي للبرنامج':'of the program plan',
+  'تنفيذ الحمل (AU)':'Load Completion (AU)','فعلي ÷ مخطط الجلسات المسجلة':'Actual ÷ planned for recorded sessions',
+  'متوسط الطلقة الأخير':'Latest Shot Average','من سلاسل التسجيل':'From recorded series','أفضل سلسلة (10 طلقات)':'Best Series (10 shots)','الحد الأقصى 109 بالنظام العشري':'Maximum 109 in decimal scoring',
+  'جاهزية ما قبل الجلسة':'Pre-session Readiness','متوسط تقييم الرامي قبل التدريب (1–10)':'Average shooter readiness before training (1–10)',
+  'حمل الأسابيع المخطط (AU)':'Planned Weekly Load (AU)','AU = الحمل المخطط RPE × 90 دقيقة':'AU = planned load RPE × 90 minutes',
+  'أولويات التطوير':'Development Priorities','أكبر فجوات التقييم مقابل الهدف':'Largest assessment gaps against the target',
+  'بطاقة أداء الطالب النشط':'Active Student Performance Card','سجل الجلسات الأخيرة':'Recent Sessions',
+  'نسخة احتياطية واستعادة البيانات':'Backup and Restore','تصدير نسخة احتياطية (JSON)':'Export Backup (JSON)','استعادة البيانات من الملف المحدد':'Restore Data from Selected File',
+  'بيانات البرنامج مستخرجة آليًا من ملف «AirRifle_12Week_Program» — التمارين والجلسات والبلوكات كما هي في الجداول الأصلية. التسجيلات والدرجات تُحفظ محليًا في متصفحك (localStorage).':'Program data is automatically extracted from “AirRifle_12Week_Program”. Exercises, sessions, and blocks match the original tables. Logs and scores are saved locally in your browser (localStorage).',
+  'الجدول الأسبوعي — 12 أسبوعًا × 3 جلسات':'Weekly Schedule — 12 Weeks × 3 Sessions',
+  'اضغط الأسبوع لعرض جلساته، ثم «فتح الجلسة» للبلوكات بالدقيقة':'Expand a week to view sessions, then open a session for timed blocks',
+  'تاريخ بداية الأسبوع 1':'Start Date for Week 1','المستوى المستهدف':'Target Level','تاريخ البطولة الهدف (اختياري)':'Target Competition Date (optional)',
+  'تحسين مستهدف (نقاط / 654)':'Target Improvement (points / 654)','مبتدئ':'Beginner','متوسط':'Intermediate','متقدم':'Advanced','محترف / Elite':'Elite',
+  'كارت الجلسة':'Session Card','اختر الجلسة':'Select Session','البلوكات العشرة بتوقيتها الكامل — 90 دقيقة':'Ten timed blocks — 90 minutes',
+  'بحث (اسم أو كود)':'Search (name or code)','المجال':'Domain','المعيار':'Criterion','البيئة':'Environment','المستوى':'Level','الكل':'All',
+  'مثال: وقفة، ST-01، تنفس…':'Example: stance, ST-01, breathing…','تسجيل جلسة':'Log Session',
+  'تُحفظ التسجيلات في المتصفح وتغذّي الداشبورد تلقائيًا':'Logs are saved in the browser and update the dashboard automatically',
+  'الجلسة':'Session','تاريخ التنفيذ الفعلي':'Actual Training Date','الحضور':'Attendance','التأخير (دقيقة)':'Delay (minutes)',
+  'ساعات النوم':'Hours of Sleep',  'الجاهزية قبل الجلسة (1–10)':'Pre-session Readiness (1–10)',
+  'الحمل الفعلي RPE (1–10)':'Actual RPE Load (1–10)','مدة الجلسة (دقيقة)':'Session Duration (minutes)',
+  'طلقات حية منفذة':'Live Shots Completed','طلقات جافة (Dry-fire)':'Dry-fire Shots','تنفيذ النقاط الفنية (1–10)':'Technical Execution (1–10)',
+  'نشاط بدني خارج الجلسة (دقيقة)':'Outside-Session Physical Activity (minutes)',
+  'نتائج السلاسل (مجموع 10 طلقات بالنظام العشري — حد أقصى 109)':'Series Results (10-shot decimal score — maximum 109)',
+  'اترك السلسلة فارغة إن لم تُرمَ. متوسط الطلقة وأفضل سلسلة تُحسبان تلقائيًا.':'Leave a series blank if it was not fired. Shot average and best series are calculated automatically.',
+  'سلسلة 1':'Series 1','سلسلة 2':'Series 2','سلسلة 3':'Series 3','سلسلة 4':'Series 4','سلسلة 5':'Series 5','سلسلة 6':'Series 6',
+  'الخطأ الفني الرئيسي':'Main Technical Error','ملاحظات / هدف الجلسة القادمة':'Notes / Next Session Goal',
+  'حفظ التسجيل':'Save Log','ملء بالقيم المخططة':'Fill from Planned Values','تفريغ النموذج':'Clear Form','التسجيلات المحفوظة':'Saved Logs',
+  'التقييم الفني — 22 معيارًا':'Technical Assessment — 22 Criteria','التسجيلات والدرجات تُحفظ محليًا في متصفحك':'Logs and scores are saved locally in your browser',
+  'المستوى':'Level','الدرجة الأولية':'Initial','الدرجة الحالية':'Current','الفجوة':'Gap','النسبة':'Percentage','الأولوية':'Priority','تمارين مقترحة':'Suggested Exercises',
+  'حذف':'Delete','تحديث':'Update','إلغاء':'Cancel','تأكيد':'Confirm','حفظ':'Save','فتح الجلسة':'Open Session','تسجيلها':'Log it',
+  'الجلسة القادمة':'Next Session','فتح كارت الجلسة':'Open Session Card','اكتمل البرنامج':'Program Completed',
+  'أنجزت ':'Completed ',' جلسة ':' sessions ','(العاشر)':'','مسجلة':'recorded','الأسابيع':'Weeks','أسبوع ':'Week ','الأسبوع ':'Week ',
+  'الجلسة ':'Session ','الجلسات المسجلة':'Recorded Sessions','جلسة مسجلة':'recorded session','لا تسجيلات بعد':'No logs yet',
+  'الهدف:':'Goal:','نقاط التركيز الفنية:':'Technical Focus Points:','المخطط:':'Planned:','حي':'Live','جاف':'Dry','بلوكات:':'Blocks:',
+  'الجرعة المقترحة:':'Suggested Dose:','ملاحظات المدرب / أخطاء شائعة:':'Coach Notes / Common Errors:','مؤشر النجاح:':'Success Indicator:',
+  'البيئة:':'Environment:','لا توجد بلوكات تفصيلية لهذه الجلسة في قاعدة البيانات.':'No detailed blocks are available for this session.',
+  'الجرعة:':'Dose:','الطلقات:':'Shots:','ملاحظات:':'Notes:',  'المجموع':'Total','دقيقة':'minutes','طلقة حية':'live shots','طلقة جافة':'dry shots',
+  'ملاحظات المدرب ومؤشر النجاح':'Coach Notes and Success Indicator','نقاط التدريب / أخطاء شائعة:':'Training Points / Common Errors:',
+  'مفتاح:':'Key:','لا توجد تمارين مطابقة لعوامل التصفية الحالية — جرّب توسيع البحث.':'No exercises match the current filters — try broadening your search.',
+  'عرض ':'Showing ',' تمرينًا':' exercises','فجوة ':'Gap ','اختر تمرينًا من بنك التمارين':'Choose an exercise from the Exercise Bank',
+  'لا توجد فجوات مفتوحة':'No open gaps','جميع المعايير':'All criteria','درجات التقييم':'assessment scores',
+  'الطالب النشط':'Active Student','بدون اسم':'Unnamed','الطالب':'Student','الطلاب':'Students','حروفان':'two characters',
+  'تم حفظ تسجيل الجلسة':'Session log saved','تم حذف تسجيل الجلسة':'Session log deleted','تم تحديث':'Updated',
+  'الحضور الفعلي من ':'Actual attendance out of ','حضور فعلي من ':'actual attendance out of ','مسجلة':'recorded',
+  'التاريخ':'Date','المدة':'Duration','ساعات النوم':'Sleep Hours','تنفيذ فني':'Technical Execution','الخطأ الرئيسي':'Main Error',
+  'الأسبوع':'Week','الحمل AU':'Load AU','جاهزية':'Readiness','متوسط الطلقة':'Shot Average','الحضور':'Attendance','السلاسل':'Series',
+  'لا توجد جلسات مسجلة بعد — سجّل أول جلسة وستظهر إحصائياتك هنا فورًا.':'No sessions have been logged yet — log the first session to see your statistics here.',
+  'لم يُحدَّد تاريخ بطولة':'No competition date has been set','أدخل تاريخ بداية الأسبوع 1 أولًا لحساب موقع البطولة داخل البرنامج.':'Enter the Week 1 start date first to calculate the competition position.',
+  'تاريخ البطولة قبل بداية البرنامج.':'The competition date is before the start of the program.',
+  'البطولة في الأسبوع ':'Competition is in Week ',' من البرنامج':' of the program',
+  'البطولة بعد نهاية البرنامج':'Competition is after the end of the program','ملف غير صالح':'Invalid file','فشل الاستيراد':'Import failed',
+  'فشل الاستيراد: تعذرت قراءة الملف.':'Import failed: the file could not be read.',
+  'تم تصدير النسخة الاحتياطية':'Backup exported','تم استعادة البيانات بنجاح':'Data restored successfully',
+  'محدّد الحذف':'Deletion restriction','الصلاحية الحالية لا تسمح بالحذف':'Current permissions do not allow deletion',
+  'لا يمكن حذف آخر طالب متبقٍ في البرنامج.':'The last remaining student cannot be deleted.',
+  'لا يمكن حذف الطالب النشط حاليًا — بدّل إلى طالب آخر أولًا ثم احذف.':'The active student cannot be deleted. Switch to another student first.',
+  'أنت على وشك حذف الطالب':'You are about to delete student','نهائيًا':'permanently','ولا يمكن التراجع':'and this cannot be undone',
+  'سبب إلزامي':'A reason is required','إضافة طالب':'Add Student','حذف نهائي':'Delete Permanently','جعله النشط':'Make Active',
+  'اسم الطالب':'Student Name','صفة المنفذ':'Actor Role','مسؤول / Admin':'Administrator','مدرب':'Coach','رامي / طالب':'Shooter / Student','مشاهد':'Viewer',
+  'مستوى المبتدئين':'Beginner','أساسي':'Basic','نخبة Elite':'Elite',
+  '4 أسابيع × 3 مراحل متدرجة':'4 weeks × 3 progressive phases',
+  '3 جلسات أسبوعيًا × 90 دقيقة':'3 sessions per week × 90 minutes',
+  'حدّد تاريخ بداية البرنامج والمستوى المستهدف من «جدول الـ12 أسبوعًا».':'Set the program start date and target level in the “12-Week Schedule”.',
+  'سجّل درجاتك الأولية في «التقييم الفني» لمعرفة الفجوات والأولويات.':'Enter your baseline scores in “Technical Assessment” to identify gaps and priorities.',
+  'نفّذ جلسات الجدول، وافتح كل جلسة لمتابعة البلوكات بالدقيقة.':'Complete the scheduled sessions and open each one to follow its timed blocks.',
+  'بعد كل جلسة سجّل الحضور والجاهزية وسلاسل الطلقات في «تسجيل جلسة».':'After each session, log attendance, readiness, and shot series in “Log Session”.',
+  'راجع الداشبورد أسبوعيًا لمتابعة الحمل والتقدم والأولويات.':'Review the dashboard weekly to track training load, progress, and priorities.',
+  'منافسة ISSF للبندقية الهوائية 10 م: 60 طلقة في التصفيات بالنظام العشري، والحد الأقصى 10.9 لكل طلقة، ليكون المجموع الأقصى 654.0. البرنامج مبني على هذا الهدف: تصحيح تقني واضح، ثبات ذهني تحت الضغط، وتحمل بدني مناسب لوضع الوقوف.':'The ISSF 10 m air rifle qualification event consists of 60 shots scored in decimals. Each shot can score up to 10.9, for a maximum of 654.0. This program builds sound technique, mental stability under pressure, and the physical endurance required for standing position.',
+  '60 طلقة تصفيات':'60-shot qualification','654.0 الحد الأقصى':'654.0 maximum score','10.9 لكل طلقة':'10.9 per shot',
+  'ذروة الحمل في الأسبوع ':'Peak load in Week ','التصنيف النسبي: ':'Relative load: ','خفيف':'Light','متوسط':'Moderate','عالٍ':'High','أقصى':'Maximal',
+  'من الذروة. أسابيع التفريغ (Deload/Taper): ':'of peak load. Deload/taper weeks: ',
+  'أدخل درجات التقييم لتظهر أولويات التطوير هنا.':'Enter assessment scores to see development priorities here.',
+  'اطبع بطاقة أداء الطالب النشط حاليًا (Ctrl+P) — ستظهر البطاقة وحدها مع إخفاء القائمة والأزرار.':'Print the active student’s performance card (Ctrl+P). Only the card will print; navigation and buttons will be hidden.',
+  '📄 عرض وطباعة بطاقة الطالب النشط':'📄 View and print active student card',
+  'آخر ما تم تسجيله من صفحة «تسجيل جلسة»':'Latest entries from “Log Session”',
+  'كل البيانات (الطلاب، التسجيلات، الدرجات، الإعدادات) تُحفظ في متصفحك فقط. انقلها ملفًا JSON أو استعدها لاحقًا.':'All data (students, logs, scores, and settings) is saved in this browser only. Export it to a JSON file for backup or later restoration.',
+  'No competition date has been set — أضفه ليحسب التطبيق Week البطولة وعامل التخفيف (Taper).':'No competition date is set. Add one to calculate the competition week and taper.',
+  'أضف تاريخ بطولة — ليحسب التطبيق أسبوع البطولة وعامل التخفيف (Taper).':'Add a competition date to calculate the competition week and taper.',
+  'لم يُحدَّد تاريخ بطولة — أضفه ليحسب التطبيق أسبوع البطولة وعامل التخفيف (Taper).':'No competition date is set. Add one to calculate the competition week and taper.',
+  'أدخل تاريخ بداية الأسبوع 1 أولًا لحساب موقع البطولة داخل البرنامج.':'Enter the Week 1 start date to calculate where the competition falls in the program.',
+  'تاريخ البطولة قبل بداية البرنامج.':'The competition date is before the program start date.',
+  'تاريخ البطولة بعد نهاية البرنامج':'The competition date is after the program ends',
+  'البطولة بعد نهاية البرنامج':'The competition is after the program ends',
+  'سيُطبَّق تخفيف الحمل في الأسبوع الذي يسبقها':'A reduced training load will be applied in the preceding week',
+  'الهدف العام':'Overall target','المخطط الكلي':'planned total','مجموع البلوكات':'Block totals',
+  'RPE مخطط':'Planned RPE','فتح الجلسة':'Open session','تسجيل تنفيذ الجلسة':'Log session completion',
+  'طباعة الكارت':'Print card','نسخة طباعة مبسطة':'Simplified print view','المدة الإجمالية':'Total duration',
+  'الجلسة القادمة':'Next session','اكتملت جلسات البرنامج الـ36':'All 36 program sessions are complete',
+  'اكتملت جلسات البرنامج الـ36 — راجع التقييم الختامي في صفحة التقييم الفني.':'All 36 sessions are complete — review the final assessment on the Technical Assessment page.',
+  'No logs yet — املأ النموذج أعلاه واضغط «Save Log».':'No logs yet — complete the form above and select “Save Log”.',
+  'لا تسجيلات بعد — املأ النموذج أعلاه واضغط «حفظ التسجيل».':'No logs yet — complete the form above and select “Save Log”.',
+  'Showing 140 من 140 Exercises':'Showing 140 of 140 exercises',
+  'مقياس 1–10: 1–3 ضعيف · 4–5 أساسي · 6–7 متوسط · 8–9 متقدم · 10 نخبة':'Scale 1–10: 1–3 Beginner · 4–5 Basic · 6–7 Intermediate · 8–9 Advanced · 10 Elite',
+  'حدّث درجات «الحالي» هنا، وستتحدّث فورًا: المستوى الكلي في الداشبورد، متوسط كل مجال (تقني / ذهني / بدني)، الفجوة مقابل الهدف، وقائمة أولويات التطوير. تُحفظ الدرجات في المتصفح.':'Update the “Current” scores here. The overall dashboard level, domain averages, target gaps, and development priorities update immediately. Scores are saved in this browser.',
+  'اختيار تمارين تلقائي (حسب الأولويات)':'Automatically select exercises (by priority)',
+  'اختيار تمارين للمدرب':'Choose exercises for the coach',
+  'مسح التمارين المحددة':'Clear selected exercises',
+  'الهدف':'Target','الأولي (Week 1)':'Baseline (Week 1)','الحالي':'Current','الـGap':'Gap','من الهدف':'of target',
+  'إدارة الطلاب والصلاحيات':'Manage Students & Access','إدارة Students & Access':'Manage students and access',
+  'حذف طالب نهائي مقيد بالصفة والتأكيد الكتابي والسبب وسجل التدقيق':'Permanent student deletion requires authorization, written confirmation, a reason, and an audit entry',
+  'بطاقة أداء طالب':'Student performance card','اطبع بطاقة أداء أي طالب مسجل (Ctrl+P) — ستظهر البطاقة وحدها مع إخفاء القائمة والأزرار.':'Print any student’s performance card (Ctrl+P). Only the card will print; navigation and buttons will be hidden.',
+  'منفذ Session الحالي':'Current session operator','اختر صفتك — تتغير الصلاحيات فورًا':'Choose your role — permissions update immediately',
+  'اسم المنفذ (المدرب / المسؤول / الرامي)':'Operator name (coach / administrator / shooter)',
+  'مشاهد (بدون صلاحيات حذف)':'Viewer (cannot delete students)',
+  'مدرب (مخوَّل — معني بالحذف)':'Coach (authorized for student deletion)',
+  'مسؤول (مخوَّل — معني بالحذف)':'Administrator (authorized for student deletion)',
+  'الحذف معطّل: Current permissions do not allow deletion. للمعنيين فقط: اختر صفة «مدرب» أو «مسؤول» وأدخل اسم المنفذ (حرفان على الأقل).':'Deletion is disabled: only coaches and administrators may delete. Select an authorized role and enter the operator’s name (at least two characters).',
+  'Add Student جديد':'Add a new student','يبدأ بسجل فارغ ودرجات أولية من ملف البرنامج':'Starts with a blank record and baseline scores from the program data',
+  'إضافة الطالب وMake Active':'Add student and make active','الطلاب المسجلون':'Registered students','سجل التدقيق':'Audit log',
+  'كل إجراءات الحذف والتبديل والإضافة':'Record of deletions, student switches, and additions',
+  'لا توجد إجراءات مسجلة في سجل التدقيق بعد.':'No actions have been recorded in the audit log yet.',
+  'بطاقة أداء الطالب':'Student Performance Card',
+  'لطباعة البطاقة فقط: استخدم Ctrl+P (أو cmd+P على Mac) — ستظهر البطاقة وحدها مع إخفاء القائمة والأزرار.':'To print only this card, use Ctrl+P (or Cmd+P on Mac). Navigation and buttons will be hidden.',
+  'المعرف: ':'ID: ','🖨️ طباعة البطاقة':'🖨️ Print Card','العودة إلى الطلاب':'Back to Students',
+  'المستوى الفني (من 10)':'Technical Level (out of 10)','المتوسط العام لكل المعايير مقابل الهدف':'Overall average across criteria vs. target',
+  'المستوى التصنيفي':'Proficiency Level','وفقًا لمتوسط الدرجات المسجلة':'Based on recorded scores',
+  'نسبة الجلسات المحضورة (Present / Late / Make-up)':'Attendance rate (Present / Late / Make-up)',
+  'أفضل سلسلة (من 10)':'Best Series (out of 10)','أعلى سلسلة داخل جلسة واحدة':'Highest series in a single session',
+  'متوسط تقييم Pre-session Readiness (1–10)':'Average pre-session readiness (1–10)',
+  'متوسطات النطاقات (Domains)':'Domain Averages','التقني · الذهني · البدني':'Technical · Mental · Physical',
+  'أكبر الفجوات بين Current والهدف':'Largest gaps between current scores and target',
+  'تمارين المستوى الحالي':'Exercises for Current Level',
+  'Suggested Exercises للمستوى الحالي — اضغط على التمرين للاختيار/إلغاء الاختيار للتقييم':'Suggested exercises for the current level — select an exercise to add or remove it from the assessment',
+  'تلقائي (من إعدادات الطالب)':'Automatic (from student settings)','نخبة / Elite':'Elite',
+  'مستوى: متوسط':'Level: Intermediate','➕ إضافة للتقييم الفني':'➕ Add to Technical Assessment',
+  'Technical Assessment حسب المعيار (22 Criteria)':'Technical Assessment by Criterion (22 criteria)',
+  'الهدف · الحالي · الفجوة · النسبة · الأولوية':'Target · Current · Gap · Percentage · Priority',
+  'كل التسجيلات للطالب النشط':'All logs for the active student','لا توجد جلسات مسجلة لهذا الطالب بعد.':'No sessions have been logged for this student yet.',
+  '🧠 أدوات المكمل الذهني التفاعلية':'🧠 Interactive Mental Training Tools',
+  'كل الأدوات التالية تُحفظ تلقائيًا في متصفحك وتنتقل مع الطالب النشط. الجداول المرجعية الأصلية ما زالت أسفل هذه الأدوات.':'These tools are saved automatically in this browser and follow the active student. Original reference tables are below.',
+  'القياس الأسبوعي — 8 مؤشرات':'Weekly Measurement — 8 Indicators',
+  'أدخل أرقام الأسبوع الحالي؛ المتوسط والتنبيه يُحسبان تلقائيًا بنفس معادلة الملف الأصلي. متوسط 12 أسبوعًا حتى الآن:':'Enter this week’s values. The average and alert are calculated using the original workbook formula. 12-week average so far:',
+  'الأسبوع المعروض':'Displayed Week','تركيز':'Focus','التزام الروتين':'Routine Adherence','قلق/هدوء':'Anxiety/Calm',
+  'رجوع بعد خطأ':'Recovery After an Error','وضوح التصوّر':'Imagery Clarity','ثبات نصفين':'Half-to-Half Consistency',
+  'زمن رجوع النبض':'Heart-Rate Recovery Time','أيام الالتزام المنزلي':'Home Practice Days','المتوسط الذهني':'Mental Average',
+  'تنبيه':'Alert','كيف تأخذ كل رقم؟':'How to Record Each Metric',
+  'تفعيل 31 تمرينًا ذهنيًا داخل الرماية، تدرج الضغط، روتين مكتوب، بروتوكول رجوع 20 ثانية، خطة 12 أسبوعًا، 5–10 دقائق يومية. مصادر: Mental_Supplement_AirRifle.xlsx + Mental_Program_Evaluation_AR.docx (تقييم C11–C16).':'Integrates 31 mental-training exercises into shooting practice, with progressive pressure, a written routine, a 20-second recovery protocol, a 12-week plan, and 5–10 minutes of daily practice. Sources: Mental_Supplement_AirRifle.xlsx and Mental_Program_Evaluation_AR.docx (C11–C16 assessment).',
+  'خطة 12 أسبوعًا':'12-Week Plan','بطاقات التصوّر والروتين':'Imagery and Routine Cards','سلم الضغط 5 درجات':'Five-Level Pressure Scale',
+  'روتين يومي 5–10 دقائق':'Daily 5–10 Minute Routine','قائمة متابعة المدرب الأسبوعية':'Weekly Coach Checklist',
+  'تقييم C11–C16 الحالي':'Current C11–C16 Assessment','سجل الرجوع بعد طلقة سيئة':'Bad-Shot Recovery Log',
+  'مقياس':'Scale','الاسم الكامل':'Full Name','الهاتف (اختياري)':'Phone (optional)',
+  'النادي/الجهة (اختياري)':'Club/Organization (optional)','البريد الإلكتروني':'Email','كلمة المرور':'Password',
+  'إنشاء حساب المسؤول الأول':'Create the First Administrator Account',
+  'هذه المرة الأولى؛ سيصبح هذا الحساب مسؤولًا بعد إنشائه':'First-time setup: this account will be an administrator.',
+  'إنشاء المسؤول':'Create Administrator','إنشاء حساب':'Sign Up','تسجيل الدخول':'Sign In',
+  'صفة الحساب':'Account Type','متدرب':'Trainee','ولي أمر':'Parent/Guardian',
+  'اسم ولي الأمر (إن وجد)':'Parent/Guardian Name (if applicable)',
+  'اسم المتدرب المطلوب ربطه':'Name of the trainee to link',
+  'سيتم إنشاء الحساب بحالة انتظار حتى يراجعه المسؤول':'Your account will remain pending until an administrator reviews it.',
+  'طلب إنشاء الحساب':'Request Account','الحساب والبيانات':'Account & Data','تسجيل الخروج':'Sign Out',
+  'مراجعة الحسابات':'Review Accounts','الاسم':'Name','الصفة':'Role','الحالة':'Status','الإجراء':'Action',
+  'الهاتف':'Phone','اعتماد':'Approve','رفض':'Reject','استكمال بيانات':'Complete Profile',
+  'بانتظار المراجعة':'Pending Review','لا توجد طلبات جديدة.':'No new requests.',
+  'كل الحسابات':'All Accounts','إضافة متدرب جديد':'Add a New Trainee','اسم المتدرب':'Trainee Name',
+  'المستوى':'Level','إضافة المتدرب':'Add Trainee','متدربو المدرب':'Coach’s Trainees',
+  'لا يوجد متدربون بعد.':'No trainees yet.','لا يوجد متدرب مرتبط بحساب ولي الأمر. يتم الربط من المسؤول فقط.':'No trainee is linked to this parent account yet. Only an administrator can link accounts.',
+  'لم تتم إضافة حسابك كمتدرب إلى طالب بعد. راجع المسؤول لإكمال الربط.':'Your trainee account has not been linked to a student record yet. Contact an administrator.',
+  'بياناتي التدريبية':'My Training Data','البرنامج المعتمد':'Approved Program','الحضور والجلسات':'Attendance and Sessions',
+  'تقارير المتدربين التابعين':'Reports for Linked Trainees','التقييم الفني':'Technical Assessment',
+  'البرنامج':'Program','الحضور':'Attendance','التقييم':'Assessment','التقييم واعتماد خطة':'Assessment & Approve Plan',
+  'تسجيل حضور':'Record Attendance','تمت إضافة المتدرب':'Trainee added','تم تسجيل الحضور':'Attendance recorded',
+  'تم حفظ التقييم واعتماد البرنامج':'Assessment saved and program approved',
+  'بيانات الحسابات والطلاب والخطط والتقييمات والحضور وسجل التدقيق تُحفظ على الخادم':'Accounts, student profiles, plans, assessments, attendance, and the audit log are stored on the server',
+  'لا يوجد تقييم':'No assessment','لا يوجد اعتماد':'Not approved','متاح':'Available',
+  'المتدرب الافتراضي':'Default trainee','الجلسات':'sessions','جلسات':'sessions','جلسة':'session',
+  'الطلاب':'students','طالب مسجل':'student enrolled','طلاب مسجلون':'students enrolled',
+  'الحمل':'load','حمل':'Load','حي':'Live','جاف':'Dry','د':'min','مكتملة':'complete',
+  'الهدف':'Target','الأهداف':'targets','المرحلة':'Phase','المراحل':'phases','التدرج':'progression',
+  'البرنامج':'program','البرنامج العام':'overall program','التدريب':'training','التمارين':'exercises',
+  'التمرين':'exercise','التقييم':'assessment','التقني':'Technical','الذهني':'Mental','البدني':'Physical',
+  'الحضور':'Attendance','الجاهزية':'Readiness','النتيجة':'score','النتائج':'scores',
+  'الفجوة':'Gap','الفجوات':'gaps','الأولوية':'Priority','الأولويات':'priorities',
+  'الأسبوع الحالي':'current week','الأسبوع المعروض':'Displayed week','المتوسط الذهني':'Mental average',
+  'المتوسط':'Average','المتوسط العام':'overall average','التنبيه':'Alert','التنبيهات':'alerts',
+  'المدرب':'Coach','المسؤول':'Administrator','المتدرب':'Trainee','ولي الأمر':'Parent/Guardian',
+  'المسجل':'recorded','المسجلة':'recorded','النشط':'active','النشطة':'active',
+  'المجموع':'Total','الإجمالي':'Total','المدة':'Duration','دقيقة':'minutes','دقائق':'minutes',
+  'مخطط':'planned','فعلي':'actual','فعليًا':'actual','المخطط':'planned',
+  'لا توجد بيانات':'No data available','لا توجد صفوف':'No rows available',
+  'لا يوجد طالب نشط':'No active student','لا يوجد طالب نشط — اختر طالبًا أولاً من صفحة «إدارة الطلاب».':'No active student — choose one from the “Manage Students” page.',
+  'الطالب النشط: المتدرب الافتراضي':'Active student: Default trainee',
+  'No competition date is set. Add one to calculate the competition week and taper.':'No competition date is set. Add one to calculate the competition week and taper.',
+  'تمارين':'exercises','معيار':'criterion','معايير':'criteria','التركيز':'Focus','الروتين':'Routine',
+  'قلق':'Anxiety','هدوء':'Calm','رجوع':'Recovery','النبض':'heart rate','ثوانٍ':'seconds',
+  'أيام':'days','يومي':'daily','أسبوعيًا':'weekly','يومياً':'daily','أسبوع':'week',
+  'الاختبار':'test','الاختبارات':'tests','الخطة':'plan','خطة':'Plan','ملاحظة':'Note','ملاحظات':'Notes',
+  'الاسم':'Name','الوقت':'Time','التاريخ':'Date','الصفة':'Role','الإجراء':'Action',
+  'إضافة':'Add','حذف':'Delete','إلغاء':'Cancel','حفظ':'Save','تعديل':'Edit','اعتماد':'Approve',
+  'الإنجاز':'Completion','إنجاز':'complete','مفتوح':'Open','مغلقة':'closed','مكتمل':'Complete',
+  'يُحسب':'calculated','تلقائي':'automatic','تلقائيًا':'automatically','بالتلقائي':'automatically',
+  'الملف الأصلي':'original workbook','من الملف الأصلي':'from the original workbook',
+  'بطاقة':'Card','سجل':'Log','قائمة':'Checklist','روتين':'Routine','روتين يومي':'Daily Routine',
+  'الفاينل':'final','المباراة':'match','البندقية':'rifle','الطلقة':'shot','الطلقات':'shots',
+  'التصوّر':'Imagery','التنفس':'Breathing','التركيز':'Focus','المحفّز':'Trigger',
+  'النجاح':'Success','إذا فشل؟':'If it fails','ملاحظة سلامة':'Safety note',
+  'التأسيس':'Foundation','التطوير':'Development','التخصص':'Specialization','الذروة':'Peak',
+  'اختبار نهائي':'Final Test','اختبار':'Test','التخفيف':'Taper','الضغط':'Pressure',
+  'إدارة الحسابات':'Account Management','إدارة البيانات':'Data Management','مراجعة الحسابات':'Review Accounts',
+  'معتمد':'Approved','مرفوض':'Rejected','بانتظار الموافقة':'Pending approval',
+  'لا يوجد متدربون بعد.':'No trainees yet.','لا توجد طلبات جديدة.':'No new requests.',
+  'تم تسجيل الحضور':'Attendance recorded','تم تحديث درجة الضغط':'Pressure rating updated',
+  'لا توجد إجراءات مسجلة في سجل التدقيق بعد.':'No actions have been recorded in the audit log yet.',
+  'حساب المسؤول':'Administrator account','إنشاء حساب مسؤول':'Create administrator account',
+  'العنوان':'Title',  'الخطوة':'Step','الخطوات':'Steps','المحفز':'Trigger','الاستجابة':'Response',
+  'منفذ الجلسة الحالي':'Current Session Operator',
+  'مسؤول / Admin (مخوَّل — معني بالحذف)':'Administrator (authorized for student deletion)',
+  'الحذف معطّل: Current permissions do not allow deletion. للمعنيين فقط: اختر صفة «مدرب» أو «مسؤول / Admin» وأدخل اسم المنفذ (حرفان على الأقل).':'Deletion is disabled: only coaches and administrators may delete. Select an authorized role and enter the operator’s name (at least two characters).',
+  'الحذف معطّل:':'Deletion disabled:',
+  'Current permissions do not allow deletion. للمعنيين فقط: اختر صفة «مدرب» أو «Administrator» وأدخل اسم المنفذ (حرفان على الأقل).':'Current permissions do not allow deletion. Only coaches and administrators may delete; select an authorized role and enter the operator’s name (at least two characters).',
+  'إجراء':'Action','الطالب الحالي':'Current Student','نشط':'Active',
+  'أدخل assessment scores من صفحة «Technical Assessment».':'Enter assessment scores on the Technical Assessment page.',
+  'Technical Assessment حسب المعيار (22 معيارًا)':'Technical Assessment by Criterion (22 Criteria)',
+  'خطة 12 أسبوع':'12-Week Plan',
+  'الأولي (أسبوع 1)':'Baseline (Week 1)',
+  'النطاق':'Domain','سجل الجلسات (التاريخ الكامل)':'Session History (Full Date Range)',
+  'علّم على الأيام المنفذة لكل أسبوع محوري. الهدف بعد أسبوع 3: ≥5 أيام من 7.':'Check off completed days for each key week. Target after Week 3: at least 5 days out of 7.',
+  'حدّد Current للطالب — لا تتجاوز البوابات (الروتين ثابت أسبوعين، فرق النصفين ≥ −0.15، الهدوء ≥6/10).':'Set the trainee’s current level. Do not advance beyond the gates (routine stable for two weeks, half-to-half difference ≥ −0.15, calm ≥6/10).',
+  'الدرجة 1: استثارة بدنية':'Level 1: Physical arousal',
+  'الدرجة 2: مقارنة اجتماعية خفيفة':'Level 2: Light social comparison',
+  'الدرجة 3: لعبة نقاط / عقوبة خفيفة':'Level 3: Scoring game / light penalty',
+  'الدرجة 4: جمهور + ملاحظة مدرب':'Level 4: Audience + coach observation',
+  'الدرجة 5: محاكاة فاينل كاملة':'Level 5: Full final simulation',
+  'أسبوع 7 · MA-02 — سكوات ×20 ثم 5 تركيبات جافة بتنفس 4/6، 3 جولات، بلا رماية حية':'Week 7 · MA-02 — 20 squats, then 5 dry mounts with 4/6 breathing, 3 rounds, no live fire',
+  'أسبوع 8–9 · MA-04 خفيف + MF-03':'Weeks 8–9 · Light MA-04 + MF-03',
+  'أسبوع 10 · MA-03 للمتقدمين فقط، مرة أسبوعيًا':'Week 10 · MA-03 for advanced trainees only, once per week',
+  'أسبوع 11 · MA-06 + MR-05 — 9 من 10 طلقات بالروتين الكامل':'Week 11 · MA-06 + MR-05 — full routine on 9 of 10 shots',
+  'أسبوع 12 · CP-01/CP-04 + نقاط MC-05 عند 20/40/60':'Week 12 · CP-01/CP-04 + MC-05 checkpoints at 20/40/60',
+  'اكتب روتينك الخاص (C12 / MR-01). قاعدة الإلغاء: إن تجاوز التصويب 8–10 ثوانٍ أو اهتزت الصورة، أنزل وابدأ من الخطوة 1.':'Write your personal routine (C12 / MR-01). Let-down rule: if aiming exceeds 8–10 seconds or the sight picture wavers, lower the rifle and restart from step 1.',
+  'زفير 0–6ث ← كلمة ضبط 6–10ث ← روتين كامل 10–20ث (ME-01 + ME-04 + MF-04).':'Exhale 0–6 sec ← reset cue 6–10 sec ← full routine 10–20 sec (ME-01 + ME-04 + MF-04).',
+  'التاريخ/الوقت':'Date/Time','الخطوات المنفذة':'Steps Completed',
+  'طلقات للعودة للمتوسط':'Shots to Return to Average',
+  'للمدرب':'For the coach','ثوانٍ':'seconds','دقيقة':'minutes',
+  '4، 8، 12':'4, 8, 12',
+  'المكمل الذهني — 12 أسبوعًا':'Mental Training — 12 Weeks',
+  '— لم يبدأ —':'— Not started —',
+  'إضافة سجل رجوع':'Add Recovery Entry','لا توجد سجلات بعد.':'No entries yet.',
+  'توقيع المدرب':'Coach Signature',
+  '1 — تنفّس':'1 — Breathing','2 — نظرة':'2 — Look','3 — كلمة إشارة':'3 — Cue Word',
+  '4 — تركيب وتصويب':'4 — Mount and Aim','5 — إطلاق ومتابعة':'5 — Release and Follow-Through',
+  'سؤال التحقق':'Check Question','هل طُبّقت مهارة G في كل سلسلة هذا الأسبوع؟':'Was skill G applied in every series this week?',
+  'هل التزام الروتين ≥80%؟ (من أسبوع 9: ≥90%)':'Was routine adherence ≥80%? (≥90% from Week 9)',
+  'الحذف معطّل: Current permissions do not allow deletion. للمعنيين فقط: اختر صفة «مدرب» أو «مسؤول / Admin» وأدخل اسم المنفذ (حرفان على الأقل).':'Deletion is disabled: only coaches and administrators may delete. Select an authorized role and enter the operator’s name (at least two characters).',
+  'الحذف النهائي يظهر فقط للصفتين المخولتين (مدرب / مسؤول)، ويُمنع حذف: آخر طالب متبقٍ، وActive Student حاليًا، وصاحب السجل الوحيد. يُشترط كتابة Student Name + سبب الحذف + تأكيد قراءة التحذير، ويُسجّل كل إجراء في Audit log بالأسفل.':'Permanent deletion is available only to authorized coaches and administrators. You cannot delete the last remaining student, the active student, or the only student with a session log. Enter the student’s name and a reason, confirm that you read the warning, and each action will be recorded in the audit log below.',
+  'الحذف النهائي يظهر فقط للصفتين المخولتين (مدرب / مسؤول)، ويُمنع حذف: آخر طالب متبقٍ، والطالب النشط حاليًا، وصاحب السجل الوحيد. يُشترط كتابة اسم الطالب + سبب الحذف + تأكيد قراءة التحذير، ويُسجَّل كل إجراء في سجل التدقيق بالأسفل.':'Permanent deletion is available only to authorized coaches and administrators. You cannot delete the last remaining student, the active student, or the only student with a session log. Enter the student’s name and a reason, confirm that you read the warning, and each action will be recorded in the audit log below.',
+  'حمل ':'Load ','حي ':'Live ','جاف ':'Dry ','حي: ':'Live: ','جاف: ':'Dry: ',
+  ' حي ':' live ',' جاف ':' dry ',' جلسات':' sessions',' جلسة':' session',
+  ' أسبوع':' Week',' دقيقة':' min',' دقائق':' minutes','بلوكات: ':'Blocks: ',
+  'المخطط: حي ':'Planned: live ','مجموع البلوكات — حي ':'Block totals — live ',
+  '· جاف ':' · dry ','الحمل AU':'Load AU','الهدف العام':'overall target',
+  'من المخطط الكلي ':'of the planned total ','0/3 جلسات':'0/3 sessions',
+  'جلسات مسجلة':'sessions recorded','جلسة مسجلة':'session recorded',
+  'د':'min','الطالب: ':'Student: ','المتدرب الافتراضي':'Default trainee',
+  'الطالب النشط: المتدرب الافتراضي':'Active student: Default trainee',
+  'المرحلة: ':'Phase: ','الجلسات: ':'Sessions: ','الحضور: ':'Attendance: ',
+  'النتيجة الأخيرة (60 طلقة): ':'Last score (60 shots): ',
+  'المستوى الفني':'Technical level','حمل الأسابيع':'Weekly load',
+  'السجل الأسبوعي':'Weekly log','عدد الجلسات':'Session count',
+  'تقييمك':'your rating','كامل':'complete','ضعيف':'Beginner','أساسي':'Basic',
+  'متقدم':'Advanced','نخبة':'Elite','التأسيس':'Foundation','التطوير':'Development',
+  'أسبوع الاختبار':'test week','اختبار نهائي':'Final test','حضور فعلي':'attended',
+  'البطولة':'competition','التخفيف':'taper','الهدف: ':'Goal: ',
+  'من 10':'out of 10','من 7':'out of 7','من 60':'out of 60',
+  'الدرجة 1':'Level 1','الدرجة 2':'Level 2','الدرجة 3':'Level 3',
+  'الدرجة 4':'Level 4','الدرجة 5':'Level 5','قائمة متابعة':'Checklist',
+  'التصوّر':'Imagery','الاسترخاء':'relaxation','المقارنة الاجتماعية':'social comparison',
+  'أيام التدريب':'Training Days','الخلاصة':'Summary','كيف تأخذ كل رقم؟':'How to Record Each Metric',
+  'خطة 12 Week (Mental_12Week_Plan)':'12-Week Plan (Mental_12Week_Plan)',
+  'تفعيل 31 تمرينًا ذهنيًا داخل الرماية، تدرج الضغط، روتين مكتوب، بروتوكول رجوع 20 ثانية، خطة 12 أسبوع، 5–10 دقائق يومية. مصادر: Mental_Supplement_AirRifle.xlsx + Mental_Program_Evaluation_AR.docx (تقييم C11–C16).':'Integrates 31 mental-training exercises into shooting practice, with progressive pressure, a written routine, a 20-second recovery protocol, a 12-week plan, and 5–10 minutes of daily practice. Sources: Mental_Supplement_AirRifle.xlsx and Mental_Program_Evaluation_AR.docx (C11–C16 assessment).',
+  '🧠 Interactive Mental Training Tools — للطالب: Default trainee':'🧠 Interactive Mental Training Tools — For trainee: Default trainee',
+  ' — للطالب:':' — For trainee:',
+  'أدخل أرقام الأسبوع الحالي؛ المتوسط والتنبيه يُحسبان تلقائيًا بنفس معادلة الملف الأصلي. متوسط 12 أسبوع حتى الآن:':'Enter this week’s values. The average and alert are calculated using the original workbook formula. 12-week average so far:',
+  'رجوع بعد خطأ C14 (طلقات للعودة للمتوسط)':'Recovery After an Error C14 (shots to return to average)',
+  'ثبات نصفين C16 (فرق متوسط 4–6 عن 1–3)':'Half-to-Half Consistency C16 (average of shots 4–6 minus shots 1–3)',
+  'زمن رجوع النبض (ثوانٍ) من أسبوع 7':'Heart-Rate Recovery Time (seconds), from Week 7',
+  '🎯 تقييم C11–C16 الحالي (من التقييم الفني)':'🎯 Current C11–C16 Assessment (from Technical Assessment)',
+  ' — بروتوكول 20 ثانية':' — 20-Second Protocol',
+  'من التقييم الفني':'from the Technical Assessment',
+  ' (الهدف: ≥7.5 في الأسبوع 12).':' (Goal: ≥7.5 in Week 12).',
+  'متوسط ذهني':'Mental Average',
+  '⏱️ سجل الرجوع بعد طلقة سيئة — بروتوكول 20 ثانية (':'⏱️ Bad-Shot Recovery Log — 20-Second Protocol (',
+  'خطة 12 أسبوع (Mental_12Week_Plan)':'12-Week Plan (Mental_12Week_Plan)',
+  'الأسبوع':'Week','التصوّر (دقيقة)':'Imagery (minutes)','التنفس (دقيقة)':'Breathing (minutes)',
+  'روتين/جاف بلا بندقية (دقيقة)':'Routine/Dry-fire without rifle (minutes)',
+  'سطر كتابة واحد (ME-02)':'One written line (ME-02)','المجموع اليومي الهدف':'Daily target total',
+  'الاثنين':'Monday','الخميس/الجمعة*':'Thursday/Friday*','ملاحظة المدرب':'Coach Notes',
+  'المعيار':'Criterion','عنوانه في الملف الأصلي':'Name in the Original Workbook',
+  'في بنك التمارين':'In the Exercise Bank','مجدول فعلياً في الـ36 حصة':'Actually Scheduled in the 36 Sessions',
+  'الحكم':'Assessment','الفجوة الأساسية':'Main Gap','الإصلاح في هذا المكمل':'Fix in This Supplement',
+  'المرحلة (من الملف الأصلي)':'Phase (from the original workbook)','هدف ذهني واحد':'One Mental Goal',
+  'البلوك الذهني المخصص (H)':'Dedicated Mental Block (H)','مدة البلوك':'Block Duration',
+  'مهارات داخل الرماية الحية (G) — تُمارس كل سلسلة':'Skills During Live Fire (G) — Practice Every Series',
+  'كلمات إشارة/قاعدة الأسبوع':'Cue Word / Weekly Rule','واجب منزلي يومي (Daily_Micro)':'Daily Home Practice (Daily_Micro)',
+  'معيار إنجاز الأسبوع (Evidence)':'Weekly Completion Evidence',
+  'الدرجة / الأسبوع':'Level / Week','المحفّز':'Trigger','كيف يُنفَّذ (أكواد البنك)':'How to Perform It (Exercise Codes)',
+  'معيار النجاح':'Success Criterion','إذا فشل؟':'If It Fails','ملاحظة سلامة':'Safety Note',
+  'تركيز Focus (C11) 1–10':'Focus (C11), 1–10','روتين Routine (C12) الالتزام %':'Routine Adherence (C12), %',
+  'قلق/استثارة Anxiety (10 = هادئ كامل)':'Anxiety/Arousal (10 = fully calm)',
+  'رجوع بعد خطأ (C14) طلقات للعودة للمتوسط':'Recovery After an Error (C14), shots to return to average',
+  'تصوّر Imagery (C15) وضوح 1–10':'Imagery Clarity (C15), 1–10',
+  'ثبات نصفين (C16) فرق متوسط 4–6 عن 1–3':'Half-to-Half Consistency (C16), average of shots 4–6 minus 1–3',
+  'زمن رجوع النبض (ث) C13 — من أسبوع 7':'Heart-Rate Recovery Time (sec), C13 — from Week 7',
+  'أيام الالتزام المنزلي (من 7)':'Home Practice Days (out of 7)',
+  'نتيجة الاختبار/الملحوظة':'Test Result / Note','متوسط ذهني (تلقائي)':'Mental Average (automatic)',
+  'الكود':'Code','التمرين (EN)':'Exercise (EN)','المستوى':'Level',
+  'كان مجدولاً في v6؟':'Scheduled in v6?','موضعه في هذا المكمل':'Where It Appears in This Supplement',
+  'نُفّذ؟ (✓)':'Completed? (✓)','# | سؤال التحقق (أسبوع ______ )':'# | Check Question (Week ______)',
+  'نعم / لا / جزئي':'Yes / No / Partial','دليل (رقم من Measurement أو ملاحظة)':'Evidence (Measurement Value or Note)',
+  'تركيز Focus C11 (1–10)':'Focus C11 (1–10)',
+  'Recovery After an Error C14 (طلقات للعودة للمتوسط)':'Recovery After an Error C14 (shots to return to average)',
+  'Half-to-Half Consistency C16 (فرق متوسط 4–6 عن 1–3)':'Half-to-Half Consistency C16 (average of shots 4–6 minus shots 1–3)',
+  'Heart-Rate Recovery Time (ثوانٍ) من Week 7':'Heart-Rate Recovery Time (seconds), from Week 7',
+  '✍️ بطاقة روتين الطلقة الواحدة — 5 خطوات (0/5 مكتملة)':'✍️ Single-Shot Routine Card — 5 Steps (0/5 complete)',
+  '⏱️ Bad-Shot Recovery Log — بروتوكول 20 ثانية (0 سجل)':'⏱️ Bad-Shot Recovery Log — 20-Second Protocol (0 entries)',
+  '🎯 Current C11–C16 Assessment (من Technical Assessment)':'🎯 Current C11–C16 Assessment (from Technical Assessment)',
+  'ثانياً: بروتوكول الرجوع بعد طلقة سيئة (<9.0) — 20 ثانية (ME-01 + ME-04 + MF-04)':'2. Bad-shot recovery protocol (<9.0) — 20 seconds (ME-01 + ME-04 + MF-04)',
+  'ثالثاً: بروتوكول الفاينل (طلقة بطلقة) — يُطبق في Week 12 وبالمباريات الحقيقية':'3. Final-round protocol (shot by shot) — use in Week 12 and real competitions',
+  'قياس Weekي 8 مؤشرات (Measurement)':'Weekly Measurement: 8 Indicators',
+  'خريطة تفعيل التمارين (Exercise_Map)':'Exercise Activation Map (Exercise_Map)',
+  'تقييم C11–C16 (1_Evaluation)':'C11–C16 Assessment (1_Evaluation)',
+  'Checklist المدرب (Weekly_Checklist)':'Coach Checklist (Weekly_Checklist)',
+  '• Focus (C11): متوسط تقييمك بعد كل سلسلة (1 = تشتت كامل، 10 = انتباه كامل على الشعيرة طوال السلسلة).':'• Focus (C11): Rate your focus after each series (1 = completely distracted; 10 = fully focused on the front sight throughout).',
+  '• Routine% (C12): عدد الطلقات التي نفذت فيها الروتين الخمس خطوات كاملاً ÷ إجمالي الطلقات ×100. يُحسب من عدّك بعد كل سلسلة (MC-03).':'• Routine% (C12): Shots completed with all five routine steps ÷ total shots × 100. Count after each series (MC-03).',
+  '• Anxiety (C13، مقلوب): 10 = هادئ ومسيطر، 1 = قلق مشلّ. قبل الحصة وبعدها وخذ المتوسط. وصل ≥8 = الاستثارة تحت السيطرة.':'• Anxiety (C13, reverse-scored): 10 = calm and in control; 1 = severely anxious. Rate before and after the session and average the scores. A score of 8 or higher indicates controlled arousal.',
+  '• Imagery (C15): Imagery Clarity عند الإغلاق (ألوان/إحساس/صوت الزناد). ≥7 = جاهز للسيناريوهات MI-05.':'• Imagery (C15): Rate imagery clarity with your eyes closed (color, sensation, and trigger sound). A score of 7 or higher is ready for MI-05 scenarios.',
+  '• Anxiety (C13، مقلوب): 10 = هادئ ومسيطر، 1 = قلق مشلّ. قبل الحصة وبعدها وخذ المتوسط. وصل ‎≥8‎ = الاستثارة تحت السيطرة.':'• Anxiety (C13, reverse-scored): 10 = calm and in control; 1 = severely anxious. Rate before and after the session and average the scores. A score of 8 or higher indicates controlled arousal.',
+  '•  Imagery (C15): Imagery Clarity عند الإغلاق (ألوان/إحساس/صوت الزناد). ≥7 = جاهز للسيناريوهات MI-05.':'• Imagery (C15): Rate imagery clarity with your eyes closed (color, sensation, and trigger sound). A score of 7 or higher is ready for MI-05 scenarios.',
+  'خفيف <65% · متوسط 65–79% · عالٍ 80–94% · أقصى ≥95%':'Light <65% · Moderate 65–79% · High 80–94% · Maximal ≥95%',
+  'المدة 90 min':'Duration: 90 min',
+  ' · الهدف ':' · Target ',
+  'أدخل أرقام current week؛ المتوسط والتنبيه يُحسبان تلقائيًا بنفس معادلة original workbook. متوسط 12 Week حتى الآن:':'Enter this week’s values. The average and alert are calculated using the original workbook formula. 12-week average so far:',
+  ' (Goal: ≥7.5 في Week 12).':' (Goal: ≥7.5 in Week 12).',
+  'قلق/هدوء Anxiety — 10 = هادئ كامل':'Anxiety/Calm — 10 = fully calm',
+  'من Technical Assessment':'from the Technical Assessment',
+  'كل Recorded Sessions للطالب النشط':'All recorded sessions for the active student',
+  'From recorded series المسجلة':'From recorded series',
+  'المستوى الحالي للطالب':'Trainee’s Current Level',
+  '36 تمرين':'36 exercises','0 محدد':'0 selected',
+  '✅ تحديد الكل':'✅ Select All','❌ إلغاء التحديد':'❌ Clear Selection',
+  'Blocks: 10 · المدة 90 min':'Blocks: 10 · Duration: 90 min',
+  'للطلاب: Default trainee':'For trainee: Default trainee',
+  '0–5 د':'0–5 min','5–13 د':'5–13 min','13–20 د':'13–20 min',
+  '20–32 د':'20–32 min','32–52 د':'32–52 min','52–57 د':'52–57 min',
+  '57–75 د':'57–75 min','75–82 د':'75–82 min','82–86 د':'82–86 min',
+  '86–90 د':'86–90 min',
+  'الحذف معطّل: Current permissions do not allow deletion. للمعنيين فقط: اختر صفة «مدرب» أو «Administrator» وأدخل اسم المنفذ (حرفان على الأقل).':'Deletion is disabled: only coaches and administrators may delete. Select an authorized role and enter the operator’s name (at least two characters).'
 }));
+for (let week=1; week<=12; week++){
+  enText.set(`الأسبوع ${week}`, `Week ${week}`);
+  enText.set(`أسبوع ${week}`, `Week ${week}`);
+}
 const arText = new Map([...enText].map(([ar,en]) => [en,ar]));
+function translateUiText(text, toEnglish = document.documentElement.lang === 'en'){
+  let result = String(text == null ? '' : text);
+  const map = toEnglish ? enText : arText;
+  if (map.has(result)) return map.get(result);
+  const keys = [...map.keys()].sort((a,b)=>b.length-a.length);
+  for (const key of keys){
+    const trimmedKey = key.trim();
+    const arabicWords = trimmedKey.match(/[\u0600-\u06FF]+/g) || [];
+    const isStandaloneLabel = arabicWords.length === 1 && /[:：]$/.test(trimmedKey);
+    const isNumberedLabel = arabicWords.length === 1 && /\d/.test(trimmedKey);
+    const isMixedLanguageLabel = arabicWords.length === 1 && /[A-Za-z]/.test(trimmedKey);
+    if (key && (arabicWords.length > 1 || isStandaloneLabel || isNumberedLabel || isMixedLanguageLabel) && result.includes(key)){
+      result = result.split(key).join(map.get(key));
+    }
+  }
+  if (toEnglish){
+    result = result.replace(/(^|[\s:])حي(?=\s*:?\s*\d)/g, '$1Live');
+    result = result.replace(/(^|[\s:])جاف(?=\s*:?\s*\d)/g, '$1Dry');
+    result = result.replace(/حمل(?=\s+\d)/g, 'Load');
+    result = result.replace(/المدة(?=\s+\d)/g, 'Duration');
+    result = result.replace(/الجلسة\s+(\d+)/g, 'Session $1');
+    result = result.replace(/(^|[·\s])الهدف(?=\s+\d)/g, '$1Target');
+    result = result.replace(/\sنشط(?=$|\s)/g, ' active');
+    result = result.replace(/(\d+)\s*د(?=$|[\s)،])/g, '$1 min');
+    result = result.replace(/(\d+)\s*دقيقة/g, '$1 minutes');
+    result = result.replace(/(\d+)\s*سجل(?=\))/g, '$1 entries');
+  }
+  return result;
+}
 function applyLanguage(){
-  const map = document.documentElement.lang === 'en' ? enText : arText;
+  const english = document.documentElement.lang === 'en';
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  while(walker.nextNode()) { const node=walker.currentNode, translated=map.get(node.nodeValue); if(translated) node.nodeValue=translated; }
+  while(walker.nextNode()) {
+    const node=walker.currentNode;
+    const translated=translateUiText(node.nodeValue, english);
+    if(translated!==node.nodeValue) node.nodeValue=translated;
+  }
+  document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el=>{
+    el.placeholder=translateUiText(el.placeholder, english);
+  });
+  document.querySelectorAll('[title]').forEach(el=>{
+    el.title=translateUiText(el.title, english);
+  });
   const button=document.getElementById('langToggle');
   if(button){ const label=document.documentElement.lang==='en'?'AR':'EN'; if(button.textContent!==label) button.textContent=label; button.setAttribute('aria-label',document.documentElement.lang==='en'?'Switch to Arabic':'Switch to English'); }
 }
@@ -1100,7 +1583,7 @@ function sessionDate(session){
 }
 function fmtDate(d){
   if (!d) return '';
-  return d.toLocaleDateString('ar-EG-u-nu-latn', {day:'numeric', month:'numeric', year:'numeric'});
+  return d.toLocaleDateString(document.documentElement.lang === 'en' ? 'en-US' : 'ar-EG-u-nu-latn', {day:'numeric', month:'numeric', year:'numeric'});
 }
 function nextSession(){
   return SESSIONS.find(s => !state.logs[s.num]) || null;
@@ -1110,7 +1593,14 @@ function refreshHeaderChipsHead(){
   const a = activeStudent();
   const cs = $('#chipStudent'); if (cs) cs.textContent = a ? a.name : '—';
   const ca = $('#chipActor');
-  if (ca) ca.textContent = (state.actor.name || '(بدون اسم)') + ' · ' + ({admin:'مسؤول / Admin', coach:'مدرب', trainee:'رامي / طالب', viewer:'مشاهد'}[state.actor.role] || state.actor.role);
+  if (ca){
+    const english = document.documentElement.lang === 'en';
+    const unnamed = english ? '(Unnamed)' : '(بدون اسم)';
+    const roles = english
+      ? {admin:'Administrator', coach:'Coach', trainee:'Shooter / Student', viewer:'Viewer'}
+      : {admin:'مسؤول / Admin', coach:'مدرب', trainee:'رامي / طالب', viewer:'مشاهد'};
+    ca.textContent = (state.actor.name || unnamed) + ' · ' + (roles[state.actor.role] || state.actor.role);
+  }
 }
 function renderDashboard(){
   const list = criteriaWithState();
@@ -1169,12 +1659,16 @@ function renderDashboard(){
 
   // tiles
   $('#tileAttendance').textContent = attRate!=null ? fmt(attRate*100,0)+'%' : '—';
-  $('#tileAttendanceSub').textContent = attended.length + ' حضور فعلي من ' + logs.length + ' مسجلة (Present/Late/Make-up)';
+  $('#tileAttendanceSub').textContent = document.documentElement.lang === 'en'
+    ? attended.length + ' actual attendance out of ' + logs.length + ' recorded (Present/Late/Make-up)'
+    : attended.length + ' حضور فعلي من ' + logs.length + ' مسجلة (Present/Late/Make-up)';
   $('#tileAttendanceBar').style.width = attRate!=null ? (attRate*100)+'%' : '0%';
 
   const liveActual = attended.reduce((t,l)=>t+(num(l.live)||0),0);
   $('#tileLive').textContent = fmt(liveActual);
-  $('#tileLiveSub').textContent = 'من المخطط الكلي ' + fmt(TOTAL_PLANNED_LIVE) + ' طلقة (' + fmt(TOTAL_PLANNED_LIVE? liveActual/TOTAL_PLANNED_LIVE*100:0,0) + '%)';
+  $('#tileLiveSub').textContent = document.documentElement.lang === 'en'
+    ? 'of the planned total ' + fmt(TOTAL_PLANNED_LIVE) + ' shots (' + fmt(TOTAL_PLANNED_LIVE? liveActual/TOTAL_PLANNED_LIVE*100:0,0) + '%)'
+    : 'من المخطط الكلي ' + fmt(TOTAL_PLANNED_LIVE) + ' طلقة (' + fmt(TOTAL_PLANNED_LIVE? liveActual/TOTAL_PLANNED_LIVE*100:0,0) + '%)';
   $('#tileLiveBar').style.width = (TOTAL_PLANNED_LIVE? Math.min(100, liveActual/TOTAL_PLANNED_LIVE*100):0)+'%';
 
   let plannedAU = 0, actualAU = 0, hasAU=false;
@@ -1185,7 +1679,11 @@ function renderDashboard(){
   });
   const loadExec = (hasAU && plannedAU>0) ? actualAU/plannedAU : null;
   $('#tileLoad').textContent = loadExec!=null ? fmt(loadExec*100,0)+'%' : '—';
-  $('#tileLoadSub').textContent = loadExec!=null ? ('فعلي ' + fmt(actualAU) + ' AU ÷ مخطط ' + fmt(plannedAU) + ' AU') : 'فعلي ÷ مخطط الجلسات المسجلة';
+  $('#tileLoadSub').textContent = loadExec!=null
+    ? (document.documentElement.lang === 'en'
+      ? ('actual ' + fmt(actualAU) + ' AU ÷ planned ' + fmt(plannedAU) + ' AU')
+      : ('فعلي ' + fmt(actualAU) + ' AU ÷ مخطط ' + fmt(plannedAU) + ' AU'))
+    : (document.documentElement.lang === 'en' ? 'Actual ÷ planned for recorded sessions' : 'فعلي ÷ مخطط الجلسات المسجلة');
   $('#tileLoadBar').style.width = loadExec!=null ? Math.min(100, loadExec*100)+'%' : '0%';
 
   let lastAvg=null, bestSer=null, readySum=0, readyN=0;
@@ -1195,7 +1693,9 @@ function renderDashboard(){
     const r = num(l.readiness); if (r!=null){ readySum+=r; readyN++; }
   });
   $('#tileAvgShot').textContent = lastAvg!=null ? lastAvg.toFixed(2) : '—';
-  $('#tileAvgShotSub').textContent = lastAvg!=null ? ('≈ ' + fmt(lastAvg*60,1) + ' من 60 طلقة') : 'من سلاسل التسجيل';
+  $('#tileAvgShotSub').textContent = lastAvg!=null
+    ? (document.documentElement.lang === 'en' ? ('≈ ' + fmt(lastAvg*60,1) + ' out of 60 shots') : ('≈ ' + fmt(lastAvg*60,1) + ' من 60 طلقة'))
+    : (document.documentElement.lang === 'en' ? 'From recorded series' : 'من سلاسل التسجيل');
   $('#tileBest').textContent = bestSer!=null ? bestSer.toFixed(1) : '—';
   $('#tileReady').textContent = readyN ? (readySum/readyN).toFixed(1) : '—';
 
@@ -1420,9 +1920,10 @@ function openPrintSession(n){
     return { block: b, start, end };
   });
 
-  printWin.document.write(`
+  const printEnglish = document.documentElement.lang === 'en';
+  const printHtml = `
 <!DOCTYPE html>
-<html dir="rtl" lang="ar">
+<html dir="${printEnglish?'ltr':'rtl'}" lang="${printEnglish?'en':'ar'}">
 <head>
   <meta charset="UTF-8">
   <title>جلسة ${s.num} - ${st ? st.name : 'طالب'}</title>
@@ -1535,7 +2036,8 @@ function openPrintSession(n){
   <\/script>
 </body>
 </html>
-  `);
+  `;
+  printWin.document.write(printEnglish ? translateUiText(printHtml, true) : printHtml);
   printWin.document.close();
 }
 
@@ -1576,7 +2078,9 @@ function renderBank(){
     }
     return true;
   });
-  $('#bankCount').textContent = 'عرض ' + list.length + ' من ' + EXERCISES.length + ' تمرينًا';
+  $('#bankCount').textContent = document.documentElement.lang === 'en'
+    ? `Showing ${list.length} of ${EXERCISES.length} exercises`
+    : 'عرض ' + list.length + ' من ' + EXERCISES.length + ' تمرينًا';
   $('#bankGrid').innerHTML = list.length ? list.map(e=>`
     <div class="card ex-card">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -2527,7 +3031,13 @@ function refreshHeaderChips(){
   const a = activeStudent();
   const chip = $('#chipStudent'); if (chip) chip.textContent = a ? a.name : '—';
   const actorChip = $('#chipActor');
-  if (actorChip) actorChip.textContent = (state.actor.name || '(بدون اسم)') + ' · ' + (ROLE_LABELS[state.actor.role] || state.actor.role);
+  if (actorChip){
+    const english = document.documentElement.lang === 'en';
+    const roleLabels = english
+      ? {admin:'Administrator', coach:'Coach', trainee:'Shooter / Student', viewer:'Viewer'}
+      : ROLE_LABELS;
+    actorChip.textContent = (state.actor.name || (english?'(Unnamed)':'(بدون اسم)')) + ' · ' + (roleLabels[state.actor.role] || state.actor.role);
+  }
 }
 function refreshSettingsForm(){
   const s = state.settings || defaultSettings();
@@ -2562,8 +3072,12 @@ function renderAudit(){
   const host = $('#auditLog'); if (!host) return;
   if (!state.audit.length){ host.innerHTML = '<div class="empty"><div class="big">🗂️</div>لا توجد إجراءات مسجلة في سجل التدقيق بعد.</div>'; return; }
   let html = '<table><thead><tr><th>الوقت</th><th>المنفذ</th><th>الصفة</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody>';
+  const english = document.documentElement.lang === 'en';
+  const roleLabels = english
+    ? {admin:'Administrator', coach:'Coach', trainee:'Shooter / Student', viewer:'Viewer'}
+    : ROLE_LABELS;
   state.audit.forEach(a => {
-    html += `<tr><td>${esc(new Date(a.at).toLocaleString('ar-EG'))}</td><td>${esc(a.actor)}</td><td>${esc(ROLE_LABELS[a.role]||a.role)}</td><td><b>${esc(a.action)}</b></td><td>${esc(a.details)}</td></tr>`;
+    html += `<tr><td>${esc(new Date(a.at).toLocaleString(english?'en-US':'ar-EG'))}</td><td>${esc(a.actor)}</td><td>${esc(roleLabels[a.role]||a.role)}</td><td><b>${esc(a.action)}</b></td><td>${esc(a.details)}</td></tr>`;
   });
   host.innerHTML = html + '</tbody></table>';
 }
@@ -2701,6 +3215,292 @@ function bindStudentsUI(){
 }
 
 /* ============================================================
+   Authentication and role accounts
+============================================================ */
+let accountUser = null;
+let authMode = 'signin';
+
+async function api(path, options = {}){
+  const response = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+  });
+  let data = {};
+  try { data = await response.json(); } catch {}
+  if (!response.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+function openAuth(){
+  $('#authOverlay').classList.remove('hidden');
+}
+
+function closeAuth(){
+  $('#authOverlay').classList.add('hidden');
+}
+
+function setAuthMode(mode){
+  authMode = mode;
+  $('#authError').textContent = '';
+  $('#authSuccess').textContent = '';
+  $('#setupFields').style.display = 'none';
+  $('#signupFields').style.display = 'none';
+  $('#authSubtitle').textContent = mode === 'signup'
+    ? 'سيتم إنشاء الحساب بحالة انتظار حتى يراجعه المسؤول'
+    : 'الدخول بالبريد الإلكتروني وكلمة المرور';
+  $('#authTitle').textContent = mode === 'signup' ? 'إنشاء حساب' : 'تسجيل الدخول';
+  $('#authSubmit').textContent = mode === 'signup' ? 'طلب إنشاء الحساب' : 'تسجيل الدخول';
+  if (mode === 'signup') $('#signupFields').style.display = 'grid';
+  $$('#authTabs button').forEach(button => button.classList.toggle('active', button.dataset.authTab === mode));
+}
+
+async function prepareAuth(){
+  try {
+    const setup = await api('/api/setup/status');
+    if (setup.needsSetup){
+      authMode = 'setup';
+      $('#authOverlay').classList.remove('hidden');
+      $('#authTabs').style.display = 'none';
+      $('#setupFields').style.display = 'grid';
+      $('#signupFields').style.display = 'none';
+      $('#authTitle').textContent = 'إنشاء حساب المسؤول الأول';
+      $('#authSubtitle').textContent = 'هذه المرة الأولى؛ سيصبح هذا الحساب مسؤولًا بعد إنشاءه';
+      $('#authSubmit').textContent = 'إنشاء المسؤول';
+      return;
+    }
+    const me = await api('/api/me');
+    if (me.user){
+      accountUser = me.user;
+      closeAuth();
+      applyAccountUi();
+    } else {
+      accountUser = null;
+      openAuth();
+      setAuthMode('signin');
+    }
+  } catch (error) {
+    accountUser = null;
+    openAuth();
+    setAuthMode('signin');
+    $('#authError').textContent = 'تعذر الاتصال بخادم الحسابات. شغّل المشروع باستخدام npm start ولا تفتح index.html أو serve.ps1 مباشرة. ' + error.message;
+  }
+}
+
+async function renderAccount(){
+  const host = $('#accountContent');
+  if (!accountUser){ host.innerHTML = '<div class="empty">سجّل الدخول أولًا.</div>'; return; }
+  $('#accountBadge').textContent = `${accountUser.name} · ${roleLabel(accountUser.role)} · ${accountStatusLabel(accountUser.status)}`;
+  $('#accountRoleHint').textContent = 'البيانات متاحة حسب صلاحيات حسابك';
+
+  if (accountUser.role === 'admin'){
+    const data = await api('/api/admin/users');
+    const pending = data.users.filter(user => user.status === 'pending');
+    let html = `<h3>مراجعة الحسابات</h3><div class="data-table-wrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الصفة</th><th>الهاتف</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>`;
+    html += pending.map(user => `<tr>
+      <td><b>${esc(user.name)}</b><div class="small">${esc(user.guardianName||'')}</div><div class="small">المتدرب المطلوب: ${esc(user.requestedStudentName||'—')}</div></td><td>${esc(user.email)}</td><td>${esc(roleLabel(user.role))}</td><td>${esc(user.phone||'—')}</td>
+      <td><span class="tag warn">بانتظار المراجعة</span></td>
+      <td><button class="btn sm" onclick="adminReviewUser('${esc(user.id)}','approved')">اعتماد</button>
+      <button class="btn danger sm" onclick="adminReviewUser('${esc(user.id)}','rejected')">رفض</button>
+      <button class="btn ghost sm" onclick="adminCompleteUser('${esc(user.id)}')">استكمال بيانات</button></td>
+    </tr>`).join('') || '<tr><td colspan="6" class="small">لا توجد طلبات جديدة.</td></tr>';
+    html += `</tbody></table></div><h3 style="margin-top:18px">كل الحسابات</h3><div class="data-table-wrap"><table><thead><tr><th>الاسم</th><th>البريد</th><th>الصفة</th><th>الحالة</th></tr></thead><tbody>`;
+    html += data.users.map(user => `<tr><td>${esc(user.name)}</td><td>${esc(user.email)}</td><td>${esc(roleLabel(user.role))}</td><td>${esc(accountStatusLabel(user.status))}</td></tr>`).join('');
+    html += `</tbody></table></div><h3 style="margin-top:18px">سجل التدقيق</h3><button class="btn ghost" onclick="renderAuditData()">عرض سجل العمليات</button><div id="adminAudit"></div>`;
+    host.innerHTML = html;
+  } else if (accountUser.role === 'coach'){
+    const data = await api('/api/coach/students');
+    host.innerHTML = `
+      <h3>إضافة متدرب جديد</h3>
+      <div class="formgrid" style="margin-bottom:18px">
+        <div class="field"><label>اسم المتدرب</label><input id="coachStudentName"></div>
+        <div class="field"><label>البريد (اختياري)</label><input id="coachStudentEmail" type="email"></div>
+        <div class="field"><label>المستوى</label><select id="coachStudentLevel"><option>Beginner</option><option selected>Intermediate</option><option>Advanced</option><option>Elite</option></select></div>
+        <div class="field"><label>الهاتف (اختياري)</label><input id="coachStudentPhone"></div>
+      </div>
+      <button class="btn" onclick="coachAddStudent()">إضافة المتدرب</button>
+      <h3 style="margin-top:20px">متدربو المدرب</h3>
+      <div class="data-table-wrap"><table><thead><tr><th>المتدرب</th><th>المستوى</th><th>التقييم الفني</th><th>البرنامج المعتمد</th></tr></thead><tbody>
+      ${data.students.map(student=>`<tr><td><b>${esc(student.name)}</b></td><td>${esc(student.level)}</td><td>${esc(Object.keys(student.assessment||{}).length?'متاح':'لا يوجد تقييم')}</td><td>${esc(student.approvedPlan?.name||'لا يوجد اعتماد')}<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn ghost sm" onclick="coachEditStudent('${esc(student.id)}')">تقييم واعتماد خطة</button><button class="btn ghost sm" onclick="coachRecordAttendance('${esc(student.id)}')">تسجيل حضور</button></div></td></tr>`).join('') || '<tr><td colspan="4">لا يوجد متدربون بعد.</td></tr>'}
+      </tbody></table></div>`;
+  } else if (accountUser.role === 'trainee'){
+    if (!accountUser.studentId){
+      host.innerHTML = '<div class="empty">لم تتم إضافة حسابك كمتدرب إلى طالب بعد. راجع المسؤول لإكمال الربط.</div>';
+    } else {
+      const data = await api(`/api/trainee/students/${encodeURIComponent(accountUser.studentId)}`);
+      host.innerHTML = `<h3>بياناتي التدريبية</h3><p><b>${esc(data.student.name)}</b> — ${esc(data.student.level)}</p>
+        <h4>البرنامج المعتمد</h4><pre style="white-space:pre-wrap">${esc(JSON.stringify(data.student.approvedPlan||{},null,2))}</pre>
+        <h4>الحضور والجلسات</h4><pre style="white-space:pre-wrap">${esc(JSON.stringify(data.student.attendance||{},null,2))}</pre>`;
+    }
+  } else if (accountUser.role === 'parent'){
+    const ids = accountUser.parentStudentIds || [];
+    if (!ids.length){
+      host.innerHTML = '<div class="empty">لا يوجد متدرب مرتبط بحساب ولي الأمر. يتم الربط من المسؤول فقط.</div>';
+    } else {
+      let html = '<h3>تقارير المتدربين التابعين</h3>';
+      for (const id of ids){
+        const data = await api(`/api/parent/reports/${encodeURIComponent(id)}`);
+        html += `<div class="card" style="margin:10px 0;padding:14px"><h4>${esc(data.student.name)}</h4>
+          <p>المستوى: ${esc(data.student.level)}</p>
+          <h5>التقييم الفني</h5><pre style="white-space:pre-wrap">${esc(JSON.stringify(data.assessment||{},null,2))}</pre>
+          <h5>البرنامج المعتمد</h5><pre style="white-space:pre-wrap">${esc(JSON.stringify(data.approvedPlan||{},null,2))}</pre>
+          <h5>الحضور</h5><pre style="white-space:pre-wrap">${esc(JSON.stringify(data.attendance||{},null,2))}</pre></div>`;
+      }
+      host.innerHTML = html;
+    }
+  }
+}
+
+function roleLabel(role){
+  return ({admin:'مسؤول',coach:'مدرب',trainee:'متدرب',parent:'ولي أمر'}[role] || role);
+}
+
+function accountStatusLabel(status){
+  return ({approved:'معتمد',pending:'بانتظار المراجعة',rejected:'مرفوض'}[status] || status);
+}
+
+function applyAccountUi(){
+  $('#accountBadge').textContent = `${accountUser.name} · ${roleLabel(accountUser.role)} · ${accountStatusLabel(accountUser.status)}`;
+  const allowedViews = accountUser.role === 'admin'
+    ? ['welcome','dashboard','schedule','sessionDetail','bank','log','assessment','mental','students','report','account']
+    : accountUser.role === 'coach'
+      ? ['welcome','dashboard','schedule','sessionDetail','bank','assessment','mental','students','report','account']
+      : accountUser.role === 'parent'
+        ? ['welcome','report','account']
+        : ['welcome','schedule','sessionDetail','bank','account'];
+  $$('#mainNav button[data-view]').forEach(button => {
+    button.style.display = allowedViews.includes(button.dataset.view) ? '' : 'none';
+  });
+  renderAccount();
+  showView('welcome');
+}
+
+async function adminReviewUser(id,status){
+  await api(`/api/admin/users/${encodeURIComponent(id)}`, {method:'PATCH', body:JSON.stringify({status})});
+  toast(status === 'approved' ? 'تم اعتماد الحساب' : 'تم رفض الحساب');
+  renderAccount();
+}
+
+async function adminCompleteUser(id){
+  const name = prompt('أدخل الاسم الكامل الصحيح:');
+  if (!name) return;
+  const phone = prompt('أدخل رقم الهاتف (اختياري):') || '';
+  const club = prompt('أدخل النادي أو الجهة (اختياري):') || '';
+  const role = prompt('الصفة النهائية: trainee أو parent أو coach أو admin') || 'trainee';
+  const data = await api('/api/admin/users');
+  const studentList = data.students.map(student=>`${student.name} (${student.id})`).join('\n') || 'لا يوجد متدربون بعد';
+  let linkFields = {};
+  if (role === 'trainee'){
+    const studentId = prompt(`معرّف المتدرب لربط الحساب به:\n${studentList}`) || '';
+    linkFields.studentId = studentId;
+  } else if (role === 'parent'){
+    const ids = prompt(`أدخل معرّفات المتدربين التابعين مفصولة بفواصل:\n${studentList}`) || '';
+    linkFields.parentStudentIds = ids.split(',').map(value=>value.trim()).filter(Boolean);
+  }
+  await api(`/api/admin/users/${encodeURIComponent(id)}`, {method:'PATCH',body:JSON.stringify({name,phone,club,role,status:'approved',...linkFields})});
+  toast('تم استكمال الاعتماد');
+  renderAccount();
+}
+
+async function coachAddStudent(){
+  const name = $('#coachStudentName').value.trim();
+  if (name.length < 2) return toast('أدخل اسم المتدرب');
+  await api('/api/coach/students',{method:'POST',body:JSON.stringify({
+    name,
+    email:$('#coachStudentEmail').value,
+    level:$('#coachStudentLevel').value,
+    phone:$('#coachStudentPhone').value
+  })});
+  toast('تمت إضافة المتدرب');
+  renderAccount();
+}
+
+async function coachEditStudent(id){
+  const data = await api('/api/coach/students');
+  const student = data.students.find(item=>item.id===id);
+  if (!student) return toast('لم يتم العثور على المتدرب');
+  const assessmentText = prompt('أدخل التقييم الفني بصيغة JSON:',JSON.stringify(student.assessment||{},null,2));
+  if (assessmentText === null) return;
+  const planText = prompt('أدخل البرنامج/الجلسات المعتمدة بصيغة JSON:',JSON.stringify(student.approvedPlan||{},null,2));
+  if (planText === null) return;
+  try {
+    const assessment = JSON.parse(assessmentText);
+    const approvedPlan = JSON.parse(planText);
+    if (!assessment || Array.isArray(assessment) || typeof assessment !== 'object' ||
+        !approvedPlan || Array.isArray(approvedPlan) || typeof approvedPlan !== 'object'){
+      throw new Error('يجب إدخال كائن JSON');
+    }
+    await api(`/api/coach/students/${encodeURIComponent(id)}`,{
+      method:'PATCH',
+      body:JSON.stringify({assessment,approvedPlan})
+    });
+    toast('تم حفظ التقييم واعتماد البرنامج');
+    renderAccount();
+  } catch(error){
+    toast('تعذر الحفظ: ' + error.message);
+  }
+}
+
+async function coachRecordAttendance(id){
+  const session = prompt('رقم الجلسة:');
+  if (!session) return;
+  const status = prompt('حالة الحضور: present أو late أو absent أو excused','present');
+  if (!status) return;
+  const data = await api('/api/coach/students');
+  const student = data.students.find(item=>item.id===id);
+  const attendance = {...(student?.attendance||{}), [`S${session}`]:{status,at:new Date().toISOString()}};
+  await api(`/api/coach/students/${encodeURIComponent(id)}`,{method:'PATCH',body:JSON.stringify({attendance})});
+  toast('تم تسجيل الحضور');
+  renderAccount();
+}
+
+async function renderAuditData(){
+  const data = await api('/api/admin/audit');
+  $('#adminAudit').innerHTML = `<div class="data-table-wrap"><table><thead><tr><th>الوقت</th><th>المنفذ</th><th>الإجراء</th><th>التفاصيل</th></tr></thead><tbody>${data.audit.map(item=>`<tr><td>${esc(new Date(item.at).toLocaleString('ar-EG'))}</td><td>${esc(item.actorEmail||'النظام')}</td><td>${esc(item.action)}</td><td>${esc(item.details||'')}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+async function handleAuthSubmit(event){
+  event.preventDefault();
+  $('#authError').textContent = '';
+  $('#authSuccess').textContent = '';
+  const email = $('#authEmail').value.trim();
+  const password = $('#authPassword').value;
+  try {
+    if (authMode === 'setup'){
+      const data = await api('/api/setup/admin',{method:'POST',body:JSON.stringify({
+        email,password,
+        name:$('#authName').value,
+        phone:$('#authPhone').value,
+        club:$('#authClub').value
+      })});
+      accountUser = data.user;
+      closeAuth();
+      applyAccountUi();
+      toast('تم إنشاء المسؤول وتسجيل الدخول');
+    } else if (authMode === 'signup'){
+      await api('/api/auth/signup',{method:'POST',body:JSON.stringify({
+        email,password,
+        name:$('#authNameSignup').value,
+        role:$('#authRole').value,
+        guardianName:$('#authGuardian').value,
+        requestedStudentName:$('#authStudentName').value,
+        phone:$('#authPhoneSignup').value,
+        club:$('#authClubSignup').value
+      })});
+      $('#authSuccess').textContent = 'تم إرسال طلب التسجيل وبانتظار موافقة المسؤول.';
+      $('#authPassword').value = '';
+    } else {
+      const data = await api('/api/auth/signin',{method:'POST',body:JSON.stringify({email,password})});
+      accountUser = data.user;
+      closeAuth();
+      applyAccountUi();
+      toast('تم تسجيل الدخول');
+    }
+  } catch (error){
+    $('#authError').textContent = error.message;
+  }
+}
+
+/* ============================================================
    Init
 ============================================================ */
 (function init(){
@@ -2751,6 +3551,16 @@ function bindStudentsUI(){
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./service-worker.js').catch(() => {});
   }
+
+  $$('#authTabs button').forEach(button => button.addEventListener('click', () => setAuthMode(button.dataset.authTab)));
+  $('#authForm').addEventListener('submit', handleAuthSubmit);
+  $('#signoutBtn').addEventListener('click', async ()=>{
+    await api('/api/auth/signout',{method:'POST',body:'{}'});
+    accountUser = null;
+    openAuth();
+    setAuthMode('signin');
+  });
+  prepareAuth();
 })();
 </script>
 </body>
